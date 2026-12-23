@@ -1,0 +1,93 @@
+{
+  "id": "njupt-electric-balance",
+  "name": "南邮宿舍余电查询",
+  "version": "0.3.2",
+  "kind": "skill",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "enabledByDefault": false,
+  "category": "utility",
+  "description": "通过只读中继查询南邮宿舍剩余电费或电量，回复刷新时间与读取时间；读不到实时数据时先说明并返回缓存；支持低余额群提醒。不提供缴费或充值能力。",
+  "author": "Fanhywx",
+  "permissions": [
+    "net.outbound",
+    "qq.send"
+  ],
+  "settings": {
+    "endpoint": "",
+    "token": "",
+    "campus": "",
+    "building": "",
+    "floor": "",
+    "room": "",
+    "timeoutMs": 15000,
+    "groupId": "",
+    "alertThreshold": 15
+  },
+  "configSchema": {
+    "endpoint": {
+      "type": "string",
+      "label": "余电查询服务地址",
+      "description": "填写私人服务器上的只读查询服务地址；建议使用 HTTPS，不能含用户名、密码或片段。不要填学校缴费页。",
+      "placeholder": "https://your-relay.example/electricity/balance"
+    },
+    "token": {
+      "type": "string",
+      "label": "查询服务令牌",
+      "description": "填写私人服务器 config.json 里的 token；服务端要求 Bearer 令牌。",
+      "secret": true
+    },
+    "campus": {
+      "type": "string",
+      "label": "校区（可选）",
+      "placeholder": "仙林",
+      "description": "服务端已预设房间时可留空。"
+    },
+    "building": {
+      "type": "string",
+      "label": "楼栋（可选）",
+      "placeholder": "XX栋",
+      "description": "服务端已预设房间时可留空。"
+    },
+    "floor": {
+      "type": "string",
+      "label": "楼层（可选）",
+      "placeholder": "X",
+      "description": "服务端已预设房间时可留空。"
+    },
+    "room": {
+      "type": "string",
+      "label": "房间号（可选）",
+      "placeholder": "XXXX",
+      "description": "服务端已预设房间时可留空。"
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "label": "请求超时（毫秒）",
+      "minimum": 1000,
+      "maximum": 20000
+    },
+    "groupId": {
+      "type": "string",
+      "label": "授权 QQ 群号",
+      "description": "仅填写一个 QQ 群号；留空时不查询。"
+    },
+    "alertThreshold": {
+      "type": "number",
+      "label": "低余额告警阈值（元）",
+      "description": "剩余电费低于该值时在授权群提醒一次；回到阈值以上后重新启用提醒。默认 15 元。",
+      "minimum": 1,
+      "maximum": 10000
+    }
+  },
+  "prompt": {
+    "sections": [
+      {
+        "id": "usage",
+        "title": "南邮宿舍余电查询",
+        "priority": 30,
+        "content": "只在管理员配置的群内应用户请求查询宿舍剩余电费或电量，调用 njupt-electric-balance__query（无参数）。工具拒绝其他会话，不可在其他会话转述结果。也可在目标群发送 /电费。回复必须原样保留刷新时间和读取时间；如果结果以“目前读不到数据”开头，先说明读不到实时数据，再列出缓存数据，不可把缓存说成实时值。低于告警阈值时技能会向授权群自动提醒。不要编造值或声称已经缴费。"
+      }
+    ]
+  }
+}

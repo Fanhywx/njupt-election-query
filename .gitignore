@@ -1,0 +1,28 @@
+# secrets and local state
+config.json
+skill.local.json
+*.token
+token.txt
+current-url.txt
+mode.txt
+frp-port.txt
+electric-frpc.ini
+capture.log
+auto_cookie_trace.log
+*.log
+*.tmp
+
+# generated / bulky artifacts
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+dist/
+releases/
+python/
+*.zip
+
+# OS
+.DS_Store
+Thumbs.db

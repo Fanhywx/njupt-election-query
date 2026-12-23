@@ -1,0 +1,36 @@
+{
+  "token": "change-me-to-a-long-random-token",
+  "port": 8787,
+  "schoolTimeoutSec": 12,
+  "refreshIntervalSec": 20,
+  "school": {
+    "cookie": "JSESSIONID=replace-with-captured-session",
+    "aid": "0030000000003802",
+    "area": {
+      "area": "",
+      "areaname": ""
+    },
+    "building": {
+      "building": "示例楼",
+      "buildingid": "000000"
+    },
+    "floor": {
+      "floorid": "1",
+      "floor": "1层"
+    },
+    "rooms": [
+      {
+        "id": "room-1",
+        "label": "示例房间 1",
+        "roomid": "room-0001",
+        "room": "校区.楼栋.楼层.房间1"
+      },
+      {
+        "id": "room-2",
+        "label": "示例房间 2",
+        "roomid": "room-0002",
+        "room": "校区.楼栋.楼层.房间2"
+      }
+    ]
+  }
+}
