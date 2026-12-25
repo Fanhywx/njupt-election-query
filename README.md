@@ -2,7 +2,7 @@
 
 南京邮电大学宿舍电费/余电查询，包含：
 
-- **服务端**：只依赖 Python 标准库的只读中继，保存学校会话 Cookie、查询学校接口、缓存结果，并按 token 暴露 JSON。
+- **服务端**：只依赖 Python 标准库的只读中继，保存学校会话 Cookie、查询学校接口、缓存结果，并按 token 暴露 JSON；成功响应里若带有新的 `JSESSIONID`，会自动写回 `config.json`。
 - **QQ Agent 技能**：在指定 QQ 群响应 `/电费`，按房间逐行回复余额、刷新时间和读取时间，低余额时提醒。
 - **自动更新 Cookie（Windows 可选）**：通过电脑微信页面抓取新的 `JSESSIONID`，调用服务端管理接口更新。
 
@@ -28,7 +28,7 @@ capture/  可选的 Windows 电脑微信抓 Cookie 脚本
 - 只读：不充值、不缴费、不修改房间数据。
 - `config.json`、`skill.json` 里的真实 token、Cookie、群号不要提交到 Git；仓库的 `.gitignore` 已经忽略常见敏感文件，但不要依赖它代替人工检查。
 - 公网只暴露 HTTPS；不要把中继端口直接裸奔到公网。若使用 HTTP 隧道的测试环境，请自担明文风险，并优先改成 HTTPS。
-- 学校接口依赖微信登录后的会话 Cookie，可能随时过期。服务端的 `refreshIntervalSec` 轮询只能延长活跃会话，不能保证永久有效；过期后需要人工重新抓取 Cookie。
+- 学校接口依赖微信登录后的会话 Cookie，可能随时过期。服务端的 `refreshIntervalSec` 轮询能延长活跃会话；学校成功响应里若返回新的 `JSESSIONID`，会自动写回 `config.json`。但会话彻底过期后仍需要人工重新抓取 Cookie，自动续期不能保证永久有效。
 
 ## 许可
 

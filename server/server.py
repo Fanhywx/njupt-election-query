@@ -39,6 +39,8 @@ from typing import Any, Dict, Optional
 SCHOOL_URL = "http://wxcard.njupt.edu.cn/wechat/basicQuery/queryElecRoomInfo.html"
 BALANCE_RE = re.compile(r"当前房间余额为\s*(-?\d+(?:\.\d+)?)\s*(元|度)")
 STATUS_RE = re.compile(r"订单状态为\[([^\]]+)\]")
+CONFIG_PATH: Optional[str] = None
+_COOKIE_UPDATE_LOCK = threading.Lock()
 
 
 class ConfigError(Exception):
@@ -64,6 +66,46 @@ def normalize_session_cookie(value: Any) -> str:
     if not match:
         raise ConfigError("cookie does not contain JSESSIONID")
     return "JSESSIONID=" + match.group(1)
+
+
+def session_cookie_from_headers(headers: Any) -> Optional[str]:
+    """Return the newest JSESSIONID in response Set-Cookie headers, if any."""
+    found: Optional[str] = None
+    for value in headers.get_all("Set-Cookie") or []:
+        try:
+            candidate = normalize_session_cookie(value)
+        except ConfigError:
+            continue
+        found = candidate
+    return found
+
+
+def maybe_update_session_cookie(cfg: Dict[str, Any], headers: Any) -> bool:
+    """Persist a rotated session cookie supplied by a successful school query.
+
+    Some deployments rotate JSESSIONID while serving an authenticated response.
+    Only call this after the response has been parsed as a successful balance
+    query, so an anonymous error-page cookie cannot overwrite the live session.
+    """
+    cookie = session_cookie_from_headers(headers)
+    if not cookie:
+        return False
+    school = cfg.get("school")
+    if not isinstance(school, dict) or school.get("cookie") == cookie:
+        return False
+    path = CONFIG_PATH
+    if not path:
+        return False
+    with _COOKIE_UPDATE_LOCK:
+        if school.get("cookie") == cookie:
+            return False
+        try:
+            save_config_cookie(path, cfg, cookie)
+        except Exception as exc:
+            print(f"cookie update failed: {exc}", file=sys.stderr)
+            return False
+    print("school session cookie updated from Set-Cookie", file=sys.stderr)
+    return True
 
 
 def save_config_cookie(path: str, cfg: Dict[str, Any], cookie: str) -> None:
@@ -163,6 +205,7 @@ def query_school(
     )
     try:
         with urllib.request.urlopen(req, timeout=float(cfg.get("schoolTimeoutSec", 12))) as resp:
+            response_headers = resp.headers
             raw = resp.read(256 * 1024)
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"school HTTP {exc.code}") from exc
@@ -185,6 +228,10 @@ def query_school(
         raise RuntimeError("school response has no recognizable balance")
     amount = match.group(1)
     unit = match.group(2)
+    # Only rotate after a recognized balance response.  An unauthenticated
+    # error page may set a fresh JSESSIONID; that must not overwrite our live
+    # school session.
+    maybe_update_session_cookie(cfg, response_headers)
     status_match = STATUS_RE.search(message)
     return {
         "id": str(room_cfg.get("id") or room_cfg.get("roomid") or "room"),
@@ -435,6 +482,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
+    global CONFIG_PATH
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(Path(__file__).with_name("config.json")))
     ap.add_argument("--host", default="127.0.0.1")
@@ -446,6 +494,7 @@ def main() -> int:
     except Exception as exc:
         print(f"config error: {exc}", file=sys.stderr)
         return 2
+    CONFIG_PATH = str(Path(args.config).resolve())
     if args.check:
         try:
             print(json.dumps({"rooms": query_all(cfg)}, ensure_ascii=False))
@@ -454,7 +503,7 @@ def main() -> int:
             print(f"check failed: {exc}", file=sys.stderr)
             return 1
     Handler.config = cfg
-    Handler.config_path = str(Path(args.config).resolve())
+    Handler.config_path = CONFIG_PATH
     cache = BalanceCache(cfg, float(cfg.get("refreshIntervalSec", 20)))
     Handler.cache = cache
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)

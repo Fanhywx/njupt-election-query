@@ -53,6 +53,8 @@ Start-ScheduledTask -TaskName NJUPT-Electric-Balance
 
 不要把 Cookie 发到聊天或公开仓库。服务无法凭空生成学校 Cookie；自动续期需要微信授权。
 
+服务端会在每次成功查询后检查学校响应的 `Set-Cookie`：如果出现新的 `JSESSIONID`，会自动写回 `config.json`，不需要重启。失败或会话过期的响应里带的会话不会覆盖现有 Cookie。
+
 ## 停止 / 卸载
 
 - 双击 `卸载.bat`，或运行 `uninstall.ps1`：会停止并删除 `NJUPT-Electric-Balance` 任务，只停止监听 8787 的中继进程；不会动 FRP、QQ Agent、UU 远程或其他程序。
